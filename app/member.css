@@ -1593,3 +1593,53 @@ a.m-stat { color: inherit; transition: transform .18s; } a.m-stat:hover { transf
 @media (prefers-reduced-motion: reduce) {
   .mo-burst i, .mo-confetti i, .mo-near img, .mo-near-img, .mo-celebrate .bd-sheet > img { animation: none; }
 }
+
+/* ── Shared achievement card (in posts) + share preview ── */
+.mo-ach { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 18px; margin: 10px 0 4px; padding: 18px 20px 12px; border-radius: 22px; border: 2px solid var(--line); border-bottom-width: 5px; background: linear-gradient(135deg, #fff 30%, var(--c100) 70%, var(--y100)); color: var(--ink) !important; text-align: start; transition: transform .18s, border-color .18s; }
+.mo-ach:hover { transform: translateY(-2px); border-color: var(--hover-line); }
+.mo-ach.is-recap { background: linear-gradient(135deg, var(--y100), #fff 45%, var(--c100)); }
+.mo-ach-dots { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgba(247,194,76,.55) 2.5px, transparent 3px), radial-gradient(circle, rgba(77,199,177,.45) 2px, transparent 2.5px), radial-gradient(circle, rgba(11,121,205,.3) 2px, transparent 2.5px); background-size: 90px 70px, 120px 90px, 70px 110px; background-position: 10px 8px, 50px 40px, 30px 60px; opacity: .8; }
+.mo-ach-art { position: relative; display: grid; place-items: center; width: 112px; height: 112px; }
+.mo-ach-art::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.95) 40%, rgba(255,255,255,0) 72%); }
+.mo-ach-art img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(16,25,66,.18)); }
+.mo-ach-art.is-pair { display: flex; align-items: center; justify-content: center; width: 140px; }
+.mo-ach-art.is-pair img { width: 84px; height: 84px; }
+.mo-ach-art.is-pair img + img { margin-inline-start: -30px; transform: rotate(8deg) translateY(10px); }
+.mo-ach-txt { position: relative; display: grid; gap: 4px; min-width: 0; }
+.mo-ach-txt small { justify-self: start; padding: 2px 10px; border-radius: 99px; background: var(--y400); color: var(--n800); font-size: 11.5px; font-weight: 900; }
+.mo-ach-txt strong { font-size: 20px; font-weight: 900; line-height: 1.3; }
+.mo-ach-txt strong em { font-style: normal; font-size: 16px; }
+.mo-ach-txt > span { color: var(--ink-2); font-size: 13.5px; }
+.mo-ach-pts { justify-self: start; color: var(--b500); font-size: 14px; font-weight: 900; }
+.mo-ach-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.mo-ach-stats > span { display: grid; padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,.85); border: 1px solid var(--line); font-size: 11.5px; color: var(--ink-3); font-weight: 700; }
+.mo-ach-stats b { color: var(--ink); font-size: 16px; font-weight: 900; }
+.mo-ach-foot { position: relative; grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px dashed rgba(16,25,66,.14); color: var(--ink-3); font-size: 12px; font-weight: 800; }
+.mo-ach-foot img { height: 14px; width: auto; }
+
+.mo-share { width: min(520px, 100%) !important; text-align: start !important; padding: 18px !important; }
+.mo-share-head { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 8px; margin-bottom: 14px; }
+.mo-share-head h3 { margin: 0 !important; font-size: 18px !important; text-align: center; }
+.mo-share .bd-x { position: static; }
+.mo-share-post { padding: 14px; border-radius: 20px; border: var(--card-bd); background: #fff; box-shadow: 0 10px 30px -18px rgba(16,25,66,.35); }
+.mo-share-who { display: flex; align-items: center; gap: 10px; }
+.mo-share-who > span { display: grid; }
+.mo-share-who strong { font-size: 15px; }
+.mo-share-who small { display: flex; align-items: center; gap: 4px; color: var(--ink-3); font-size: 12px; }
+.mo-share-who small svg { width: 13px; height: 13px; }
+.mo-share textarea { width: 100%; margin-top: 10px; padding: 10px 12px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--pale); font: inherit; font-size: 15px; line-height: 1.6; color: var(--ink); resize: none; min-height: 64px; }
+.mo-share textarea:focus { outline: none; border-style: solid; border-color: var(--b400); background: #fff; }
+.mo-share .mo-ach { pointer-events: none; }
+.mo-share-note { margin: 10px 2px 14px !important; color: var(--ink-3) !important; font-size: 12.5px; text-align: center; }
+@media (max-width: 560px) {
+  .mo-ach { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 16px 14px 10px; }
+  .mo-ach-txt { justify-items: center; }
+  .mo-ach-txt small, .mo-ach-pts { justify-self: center; }
+  .mo-ach-stats { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; gap: 4px; }
+  .mo-ach-stats > span { padding: 4px 2px; font-size: 10.5px; }
+  .mo-ach-art { width: 96px; height: 96px; }
+  .mo-ach-art.is-pair { width: 130px; }
+  .mo-ach-art.is-pair img { width: 76px; height: 76px; }
+  .mo-ach-txt strong { font-size: 18px; }
+  .mo-share { padding: 14px !important; }
+}

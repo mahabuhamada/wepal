@@ -3,11 +3,11 @@
 // Motivation layer for members: daily goal, weekly challenge, "almost there", streak protection,
 // group goals, monthly recap, encouragement lines and the badge-unlocked celebration.
 import { useEffect, useState } from "react";
-import { BellRing, Check, Feather, Flame, HandHeart, Share2, Shield, Sparkles, Target, Users, X, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, BellRing, Check, Feather, Flame, Globe2, Send, HandHeart, Share2, Shield, Sparkles, Target, Users, X, Zap } from "lucide-react";
 import { L, type T } from "../content";
-import { useMember } from "./shell";
+import { Avatar, useMember } from "./shell";
 import { GROUPS, ME } from "./data";
-import { now, toast, uid, update, useStore } from "./store";
+import { now, toast, uid, update, useStore, type Achievement } from "./store";
 import { BADGE_DEFS, badgeArt, type BadgeDef } from "./badges";
 
 export const GOALS: { v: number; name: T; icon: typeof Feather; tone: string }[] = [
@@ -131,11 +131,7 @@ export function MotivationHub() {
     { goal: L("20 جلسة حوار هذا الشهر", "20 dialogue sessions this month"), n: 14, of: 20 },
     { goal: L("30 مادة محتوى هذا الشهر", "30 content pieces this month"), n: 22, of: 30 },
   ];
-  const shareRecap = () => {
-    update((x) => ({ ...x, posts: [{ id: uid(), group: "all", text: rtl ? "ملخص شهري على ويبال ✨ جمعتُ 120 نقطة، وفتحتُ شارتين جديدتين: «إيقاع ★★» و«صدى ★★»، وسلسلة حضوري وصلت 9 أيام. شكرًا لكل من شاركني الحوار!" : "My WePal month ✨ 120 points, two new badges (Rhythm ★★, Echo ★★) and a 9-day streak. Thanks to everyone in the conversation!", time: now(), kind: "post" }, ...x.posts] }));
-    toast(rtl ? "نُشر ملخصك في المجتمع 🎉" : "Your recap was posted 🎉");
-  };
-
+  const [sharing, setSharing] = useState(false);
   return (
     <div className="mo-hub">
       <section id="goal" className={`mo-card mo-goal${m.done ? " is-done" : ""}`}>
@@ -207,8 +203,9 @@ export function MotivationHub() {
           <div><dt>{rtl ? "أطول سلسلة" : "best streak"}</dt><dd>9</dd></div>
           <div><dt>{rtl ? "تفاعل على منشوراتك" : "reactions"}</dt><dd>38</dd></div>
         </dl>
-        <button type="button" className="m-btn is-primary is-sm" onClick={shareRecap}><Share2 aria-hidden="true" />{rtl ? "شارك ملخصك" : "Share your recap"}</button>
+        <button type="button" className="m-btn is-primary is-sm" onClick={() => setSharing(true)}><Share2 aria-hidden="true" />{rtl ? "شارك ملخصك" : "Share your recap"}</button>
       </section>
+      {sharing && <SharePreview a={{ kind: "recap" }} onClose={() => setSharing(false)} />}
     </div>
   );
 }
@@ -216,11 +213,8 @@ export function MotivationHub() {
 /** Badge-unlocked celebration with confetti and a share action. */
 export function Celebrate({ badge, tier, onClose }: { badge: BadgeDef; tier: number; onClose: () => void }) {
   const { rtl, tx } = useMember();
-  const share = () => {
-    update((x) => ({ ...x, posts: [{ id: uid(), group: "all", text: rtl ? `فتحتُ شارة «${tx(badge.name)}» ${"★".repeat(tier)} على ويبال 🎉 ${tx(badge.line)}` : `I unlocked the “${tx(badge.name)}” ${"★".repeat(tier)} badge on WePal 🎉`, time: now(), kind: "post" }, ...x.posts] }));
-    toast(rtl ? "شاركت إنجازك في المجتمع 🎉" : "Shared with the community 🎉");
-    onClose();
-  };
+  const [sharing, setSharing] = useState(false);
+  if (sharing) return <SharePreview a={{ kind: "badge", key: badge.key, tier }} onClose={onClose} onBack={() => setSharing(false)} />;
   return (
     <div className="bd-modal mo-celebrate" role="dialog" aria-modal="true" aria-label={rtl ? "شارة جديدة" : "New badge"} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="bd-sheet">
@@ -232,7 +226,7 @@ export function Celebrate({ badge, tier, onClose }: { badge: BadgeDef; tier: num
         <p className="bd-line">{tx(badge.line)}</p>
         <p className="mo-plus">+{badge.points[tier - 1] ?? badge.points[0]} {rtl ? "نقطة" : "points"}</p>
         <div className="mo-actions">
-          <button type="button" className="m-btn is-primary" onClick={share}><Share2 aria-hidden="true" />{rtl ? "شارك إنجازك" : "Share it"}</button>
+          <button type="button" className="m-btn is-primary" onClick={() => setSharing(true)}><Share2 aria-hidden="true" />{rtl ? "شارك إنجازك" : "Share it"}</button>
           <button type="button" className="m-btn" onClick={onClose}>{rtl ? "تابع" : "Continue"}</button>
         </div>
       </div>
@@ -249,5 +243,82 @@ export function ThanksButton({ postId, author }: { postId: string; author: T }) 
     <button type="button" className={`s-thanks${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => { update((x) => ({ ...x, thanks: { ...x.thanks, [postId]: !on } })); if (!on) toast(rtl ? `وصل شكرك إلى ${tx(author)} 💙 (+2 نقطة)` : `Thanks sent to ${tx(author)} 💙 (+2 points)`); }}>
       <HandHeart aria-hidden="true" />{on ? (rtl ? "شكرًا ✓" : "Thanked") : (rtl ? "شكرًا" : "Thanks")}
     </button>
+  );
+}
+
+const RECAP = { month: L("تشرين الثاني", "November"), stats: [
+  { v: "+120", l: L("نقطة", "points") }, { v: "2", l: L("شارات جديدة", "new badges") },
+  { v: "9", l: L("أطول سلسلة", "best streak") }, { v: "38", l: L("تفاعلًا", "reactions") },
+], badges: ["rhythm", "echo"] };
+
+/** The visual card for a shared badge or monthly recap, shown inside a post. */
+export function AchievementCard({ a }: { a: Achievement }) {
+  const { rtl, tx } = useMember();
+  const b = a.kind === "badge" ? BADGE_DEFS.find((x) => x.key === a.key) : undefined;
+  if (a.kind === "badge" && !b) return null;
+  return (
+    <a href="/badges" className={`mo-ach is-${a.kind}`}>
+      <i className="mo-ach-dots" aria-hidden="true" />
+      {b ? (
+        <>
+          <span className="mo-ach-art"><img src={badgeArt(b.key)} alt="" width={120} height={120} /></span>
+          <span className="mo-ach-txt">
+            <small>{rtl ? "شارة جديدة" : "New badge"}</small>
+            <strong>{tx(b.name)} {!!a.tier && (b.tiers?.length ?? 0) > 1 && <em className="mo-stars">{"★".repeat(a.tier)}</em>}</strong>
+            <span>{tx(b.line)}</span>
+            {!!a.tier && <b className="mo-ach-pts">+{b.points[a.tier - 1] ?? b.points[0]} {rtl ? "نقطة" : "pts"}</b>}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="mo-ach-art is-pair">{RECAP.badges.map((k) => <img key={k} src={badgeArt(k)} alt="" width={90} height={90} />)}</span>
+          <span className="mo-ach-txt">
+            <small>{rtl ? `ملخصي الشهري · ${tx(RECAP.month)}` : `My month · ${tx(RECAP.month)}`}</small>
+            <strong>{rtl ? "شهر جميل على ويبال ✨" : "A great month on WePal ✨"}</strong>
+            <span className="mo-ach-stats">{RECAP.stats.map((x) => <span key={x.l.en}><b>{x.v}</b>{tx(x.l)}</span>)}</span>
+          </span>
+        </>
+      )}
+      <span className="mo-ach-foot"><img src="/brand/forum/wepal-logo-primary.svg" alt="WePal" height={14} /><span>{rtl ? "الشارات والإنجازات" : "Badges & achievements"}</span></span>
+    </a>
+  );
+}
+
+/** Preview of the post before sharing an achievement: editable message + the achievement card. */
+export function SharePreview({ a, onClose, onBack }: { a: Achievement; onClose: () => void; onBack?: () => void }) {
+  const { rtl, tx } = useMember();
+  const b = a.kind === "badge" ? BADGE_DEFS.find((x) => x.key === a.key) : undefined;
+  const [text, setText] = useState(b
+    ? (rtl ? `فخور بأني فتحتُ شارة «${tx(b.name)}» على ويبال 🎉 شكرًا لكل من شاركني الطريق!` : `Proud to have unlocked the “${tx(b.name)}” badge on WePal 🎉 Thanks to everyone along the way!`)
+    : (rtl ? "شهر جميل على ويبال ✨ شكرًا لكل من شاركني الحوار هذا الشهر!" : "A great month on WePal ✨ Thanks to everyone I talked with this month!"));
+  const Back = rtl ? ArrowRight : ArrowLeft;
+  const publish = () => {
+    update((x) => ({ ...x, posts: [{ id: uid(), group: "all", text: text.trim(), time: now(), kind: "post", extra: { achievement: a } }, ...x.posts] }));
+    toast(rtl ? "نُشر إنجازك في المجتمع 🎉" : "Shared with the community 🎉");
+    onClose();
+  };
+  return (
+    <div className="bd-modal" role="dialog" aria-modal="true" aria-label={rtl ? "معاينة المنشور" : "Post preview"} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="bd-sheet mo-share">
+        <div className="mo-share-head">
+          {onBack ? <button type="button" className="bd-x is-start" onClick={onBack} aria-label={rtl ? "رجوع" : "Back"}><Back /></button> : <span />}
+          <h3>{rtl ? "شارك إنجازك" : "Share your achievement"}</h3>
+          <button type="button" className="bd-x is-end" onClick={onClose} aria-label={rtl ? "إغلاق" : "Close"}><X /></button>
+        </div>
+        <div className="mo-share-post">
+          <div className="mo-share-who">
+            <Avatar who={{ ...ME, tone: 0 }} size={42} />
+            <span><strong>{tx(ME.name)}</strong><small><Globe2 aria-hidden="true" />{rtl ? "المجتمع كله · الآن" : "Whole community · now"}</small></span>
+          </div>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={280} aria-label={rtl ? "رسالتك مع الإنجاز" : "Your message"} />
+          <AchievementCard a={a} />
+        </div>
+        <p className="mo-share-note">{rtl ? "هكذا سيظهر منشورك في المجتمع. يمكنك تعديل الرسالة قبل النشر." : "This is how your post will look. You can edit the message first."}</p>
+        <div className="mo-actions">
+          <button type="button" className="m-btn is-primary" onClick={publish} disabled={!text.trim()}><Send aria-hidden="true" />{rtl ? "نشر" : "Publish"}</button>
+          <button type="button" className="m-btn" onClick={onBack ?? onClose}>{rtl ? "رجوع" : "Back"}</button>
+        </div>
+      </div>
+    </div>
   );
 }
