@@ -1435,13 +1435,17 @@ a.m-stat { color: inherit; transition: transform .18s; } a.m-stat:hover { transf
 .mo-cheer { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ink-2); font-size: 14px; font-weight: 700; }
 .mo-cheer svg { flex: none; width: 18px; height: 18px; color: var(--y400); }
 .mo-cheer.is-page { margin: -10px 0 20px; padding: 10px 14px; border-radius: 14px; background: var(--y100); color: #7a5600; }
-.mo-ring { --p: 0; position: relative; flex: none; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--c400) calc(var(--p) * 1%), var(--tint) 0); transition: background .4s; }
-.mo-ring > span { display: grid; place-items: center; align-content: center; width: 76%; height: 76%; border-radius: 50%; background: #fff; line-height: 1; }
-.mo-ring b { font-size: 1.15em; font-weight: 900; color: var(--ink); }
-.mo-ring small { font-size: .7em; color: var(--ink-3); font-weight: 800; }
-.mo-ring.is-done { background: conic-gradient(var(--c400) 100%, var(--tint) 0); }
-.mo-ring.is-done > span { background: var(--c400); color: #fff; }
-.mo-ring.is-done svg { width: 46%; height: 46%; stroke-width: 3; animation: bdBounce .6s cubic-bezier(.3,1.6,.5,1) backwards; }
+.mo-ring { position: relative; flex: none; display: grid; place-items: center; }
+.mo-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mo-ring-bg { fill: #fff; stroke: var(--n800); stroke-width: 3; filter: drop-shadow(0 4px 0 rgba(16,25,66,.12)); }
+.mo-ring-track { fill: none; stroke: var(--tint); stroke-width: 8; }
+.mo-ring-arc { fill: none; stroke: url(#moGoalGrad); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray .8s cubic-bezier(.2,.8,.2,1); }
+.mo-ring > img { position: relative; width: 58%; height: 58%; object-fit: contain; margin-top: -8%; filter: drop-shadow(0 3px 4px rgba(16,25,66,.18)); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+.mo-ring:not(.is-done) > img { animation: moWiggle 3.2s ease-in-out infinite; }
+.mo-ring.is-done > img { animation: bdBounce .7s cubic-bezier(.3,1.6,.5,1) backwards; }
+.mo-ring-chip { position: absolute; bottom: -6%; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: baseline; gap: 1px; padding: 0 calc(var(--sz, 1) * 9px + 2px); border-radius: 99px; background: var(--y400); border: 2px solid var(--n800); color: var(--n800); font-size: max(10px, calc(var(--sz, 1) * 14px)); font-weight: 900; line-height: 1.3; white-space: nowrap; direction: ltr; box-shadow: 0 calc(var(--sz, 1) * 2px) 0 var(--n800); }
+.mo-ring-chip small { font-size: .78em; opacity: .7; }
+.mo-ring.is-done .mo-ring-chip { background: var(--c400); color: #fff; }
 .mo-burst { position: absolute; inset: 0; pointer-events: none; }
 .mo-burst i { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--y400); transform: rotate(calc(var(--k) * 45deg)) translateY(-10px); opacity: 0; animation: moBurst 1.4s .2s ease-out 2 backwards; }
 .mo-burst i:nth-child(even) { background: var(--b500); }
@@ -1468,14 +1472,27 @@ a.m-stat { color: inherit; transition: transform .18s; } a.m-stat:hover { transf
 .mo-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; font-weight: 900; }
 .mo-card h2 svg { width: 20px; height: 20px; color: var(--b500); }
 .mo-card p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
-.mo-goal { grid-column: span 3; display: flex; align-items: center; gap: 20px; font-size: 20px; }
+.mo-goal { grid-column: span 3; display: flex; align-items: center; gap: 22px; background: linear-gradient(160deg, #fff 45%, var(--c100)); border: 2px solid var(--line) !important; border-bottom-width: 5px !important; }
+.mo-goal.is-done { background: linear-gradient(160deg, #fff 40%, rgba(var(--c400-rgb), .18)); border-color: rgba(var(--c400-rgb), .55) !important; }
+.mo-goal .mo-ring { margin-bottom: 8px; }
 .mo-goal > div { flex: 1; min-width: 0; }
 .mo-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-.mo-seg button { display: grid; gap: 2px; padding: 8px 6px; border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 14px; background: #fff; font: inherit; color: var(--ink-2); cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
+.mo-seg button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 10px 6px 8px; border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 16px; background: #fff; font: inherit; color: var(--ink-2); cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
+.mo-seg button:hover { transform: translateY(-2px); }
 .mo-seg button:active { transform: translateY(2px); border-bottom-width: 2px; }
-.mo-seg button strong { font-size: 14px; }
+.mo-seg button > i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--n800); background: var(--tint); color: var(--ink-3); transition: background .2s, color .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.mo-seg button > i svg { width: 17px; height: 17px; }
+.mo-seg button strong { font-size: 14px; font-weight: 900; }
 .mo-seg button small { font-size: 11.5px; color: var(--ink-3); font-weight: 700; }
-.mo-seg button.is-on { border-color: var(--c400); background: rgba(var(--c400-rgb), .1); color: var(--b-deep); }
+.mo-seg button.is-on { color: var(--ink); }
+.mo-seg button.is-on > i { transform: scale(1.1) rotate(-6deg); color: #fff; }
+.mo-seg button.is-teal.is-on { border-color: var(--c400); background: rgba(var(--c400-rgb), .1); }
+.mo-seg button.is-teal.is-on > i { background: var(--c400); }
+.mo-seg button.is-yellow.is-on { border-color: var(--y400); background: var(--y100); }
+.mo-seg button.is-yellow.is-on > i { background: var(--y400); color: var(--n800); }
+.mo-seg button.is-blue.is-on { border-color: var(--b500); background: rgba(var(--b500-rgb), .08); }
+.mo-seg button.is-blue.is-on > i { background: var(--b500); }
+.mo-seg button.is-on::after { content: "✓"; position: absolute; top: -8px; inset-inline-end: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--n800); color: #fff; font-size: 11px; font-weight: 900; }
 .mo-challenge { grid-column: span 3; background: linear-gradient(160deg, var(--n800), var(--n700)); color: #fff; border: 0; }
 .mo-challenge header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .mo-challenge header > div { flex: 1; }

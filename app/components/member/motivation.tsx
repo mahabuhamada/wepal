@@ -3,17 +3,17 @@
 // Motivation layer for members: daily goal, weekly challenge, "almost there", streak protection,
 // group goals, monthly recap, encouragement lines and the badge-unlocked celebration.
 import { useEffect, useState } from "react";
-import { BellRing, Check, HandHeart, Share2, Shield, Sparkles, Target, Users, X, Zap } from "lucide-react";
+import { BellRing, Check, Feather, Flame, HandHeart, Share2, Shield, Sparkles, Target, Users, X, Zap } from "lucide-react";
 import { L, type T } from "../content";
 import { useMember } from "./shell";
 import { GROUPS, ME } from "./data";
 import { now, toast, uid, update, useStore } from "./store";
 import { BADGE_DEFS, badgeArt, type BadgeDef } from "./badges";
 
-export const GOALS: { v: number; name: T }[] = [
-  { v: 10, name: L("خفيف", "Light") },
-  { v: 20, name: L("متوسط", "Steady") },
-  { v: 40, name: L("نشيط", "Intense") },
+export const GOALS: { v: number; name: T; icon: typeof Feather; tone: string }[] = [
+  { v: 10, name: L("خفيف", "Light"), icon: Feather, tone: "is-teal" },
+  { v: 20, name: L("متوسط", "Steady"), icon: Flame, tone: "is-yellow" },
+  { v: 40, name: L("نشيط", "Intense"), icon: Zap, tone: "is-blue" },
 ];
 
 const ENCOURAGE: T[] = [
@@ -69,10 +69,18 @@ export function useEncourage() {
 export function GoalRing({ size = 92 }: { size?: number }) {
   const { rtl } = useMember();
   const { goal, today, done } = useMotiv();
-  const pct = Math.min(100, Math.round((today / goal) * 100));
+  const pct = Math.min(100, (today / goal) * 100);
+  const C = 2 * Math.PI * 42;
   return (
-    <div className={`mo-ring${done ? " is-done" : ""}`} style={{ "--p": pct, width: size, height: size } as React.CSSProperties} role="img" aria-label={rtl ? `${today} من ${goal} نقطة اليوم` : `${today} of ${goal} points today`}>
-      <span>{done ? <Check aria-hidden="true" /> : <><b>{today}</b><small>/{goal}</small></>}</span>
+    <div className={`mo-ring${done ? " is-done" : ""}`} style={{ width: size, height: size, "--sz": size / 128 } as React.CSSProperties} role="img" aria-label={rtl ? `${today} من ${goal} نقطة اليوم` : `${today} of ${goal} points today`}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs><linearGradient id="moGoalGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F7C24C" /><stop offset="1" stopColor="#4DC7B1" /></linearGradient></defs>
+        <circle cx="50" cy="50" r="47" className="mo-ring-bg" />
+        <circle cx="50" cy="50" r="42" className="mo-ring-track" />
+        <circle cx="50" cy="50" r="42" className="mo-ring-arc" transform="rotate(-90 50 50)" strokeDasharray={`${(pct / 100) * C} ${C}`} />
+      </svg>
+      <img src={`/badges/chest-${done ? "open" : "closed"}.webp`} alt="" />
+      <span className="mo-ring-chip">{done ? <>✓ {rtl ? "اكتمل" : "Done"}</> : <>{today}<small>/{goal}</small></>}</span>
       {done && <i className="mo-burst" aria-hidden="true">{Array.from({ length: 8 }, (_, k) => <i key={k} style={{ "--k": k } as React.CSSProperties} />)}</i>}
     </div>
   );
@@ -130,15 +138,15 @@ export function MotivationHub() {
 
   return (
     <div className="mo-hub">
-      <section id="goal" className="mo-card mo-goal">
-        <GoalRing size={108} />
+      <section id="goal" className={`mo-card mo-goal${m.done ? " is-done" : ""}`}>
+        <GoalRing size={128} />
         <div>
           <h2><Target aria-hidden="true" />{rtl ? "هدف اليوم" : "Daily goal"}</h2>
-          <p>{m.done ? (rtl ? `أحسنت! جمعت ${m.today} نقطة اليوم وأكملت هدفك.` : `Well done! ${m.today} points today, goal complete.`) : (rtl ? `جمعت ${m.today} من ${m.goal} نقطة. نشاط صغير ويكتمل هدفك.` : `${m.today} of ${m.goal} points. One small action to go.`)}</p>
+          <p>{m.done ? (rtl ? `أحسنت! جمعت ${m.today} نقطة وفتحت صندوق اليوم 🎉` : `Well done! ${m.today} points, today's chest is open 🎉`) : (rtl ? `اجمع ${m.goal - m.today} نقطة أخرى لتفتح صندوق اليوم.` : `${m.goal - m.today} more points to open today's chest.`)}</p>
           <div className="mo-seg" role="radiogroup" aria-label={rtl ? "اختر هدفك اليومي" : "Pick your daily goal"}>
             {GOALS.map((g) => (
-              <button key={g.v} type="button" role="radio" aria-checked={m.goal === g.v} className={m.goal === g.v ? "is-on" : ""} onClick={() => { update((x) => ({ ...x, dailyGoal: g.v })); toast(rtl ? `هدفك اليومي: ${g.v} نقطة` : `Daily goal: ${g.v} points`); }}>
-                <strong>{tx(g.name)}</strong><small>{g.v} {rtl ? "نقطة" : "pts"}</small>
+              <button key={g.v} type="button" role="radio" aria-checked={m.goal === g.v} className={`${g.tone}${m.goal === g.v ? " is-on" : ""}`} onClick={() => { update((x) => ({ ...x, dailyGoal: g.v })); toast(rtl ? `هدفك اليومي: ${g.v} نقطة` : `Daily goal: ${g.v} points`); }}>
+                <i className={g.tone}><g.icon aria-hidden="true" /></i><strong>{tx(g.name)}</strong><small>{g.v} {rtl ? "نقطة" : "pts"}</small>
               </button>
             ))}
           </div>
