@@ -70,18 +70,24 @@ export function GoalRing({ size = 92 }: { size?: number }) {
   const { rtl } = useMember();
   const { goal, today, done } = useMotiv();
   const pct = Math.min(100, (today / goal) * 100);
-  const C = 2 * Math.PI * 42;
+  const R = 40, C = 2 * Math.PI * R;
+  const a = (pct / 100) * 2 * Math.PI - Math.PI / 2;
+  const compact = size < 90;
   return (
-    <div className={`mo-ring${done ? " is-done" : ""}`} style={{ width: size, height: size, "--sz": size / 128 } as React.CSSProperties} role="img" aria-label={rtl ? `${today} من ${goal} نقطة اليوم` : `${today} of ${goal} points today`}>
+    <div className={`mo-ring${done ? " is-done" : ""}${compact ? " is-compact" : ""}`} style={{ width: size, height: size, "--sz": size / 128 } as React.CSSProperties} role="img" aria-label={rtl ? `${today} من ${goal} نقطة اليوم` : `${today} of ${goal} points today`}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <defs><linearGradient id="moGoalGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F7C24C" /><stop offset="1" stopColor="#4DC7B1" /></linearGradient></defs>
-        <circle cx="50" cy="50" r="47" className="mo-ring-bg" />
-        <circle cx="50" cy="50" r="42" className="mo-ring-track" />
-        <circle cx="50" cy="50" r="42" className="mo-ring-arc" transform="rotate(-90 50 50)" strokeDasharray={`${(pct / 100) * C} ${C}`} />
+        <defs><linearGradient id="moGoalGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0B79CD" /><stop offset="1" stopColor="#4DC7B1" /></linearGradient></defs>
+        <circle cx="50" cy="50" r="48" className="mo-ring-bg" />
+        <circle cx="50" cy="50" r={R} className="mo-ring-track" />
+        {Array.from({ length: 12 }, (_, k) => { const t = (k / 12) * 2 * Math.PI; return <circle key={k} cx={50 + Math.sin(t) * 31} cy={50 - Math.cos(t) * 31} r={k % 3 ? 0.8 : 1.3} className="mo-ring-tick" />; })}
+        <circle cx="50" cy="50" r={R} className="mo-ring-arc" transform="rotate(-90 50 50)" strokeDasharray={`${(pct / 100) * C} ${C}`} />
+        {pct > 0 && pct < 100 && <circle cx={50 + Math.cos(a) * R} cy={50 + Math.sin(a) * R} r="5.2" className="mo-ring-knob" />}
       </svg>
-      <img src={`/badges/goal-${done ? "done" : "waiting"}.webp`} alt="" />
-      <span className="mo-ring-chip">{done ? <>✓ {rtl ? "اكتمل" : "Done"}</> : <>{today}<small>/{goal}</small></>}</span>
-      {done && <i className="mo-burst" aria-hidden="true">{Array.from({ length: 8 }, (_, k) => <i key={k} style={{ "--k": k } as React.CSSProperties} />)}</i>}
+      {!compact && <span className="mo-ring-pin"><Target aria-hidden="true" /></span>}
+      <span className="mo-ring-core">
+        {done ? <><Check aria-hidden="true" className="mo-ring-ok" />{!compact && <small>{rtl ? "اكتمل" : "Done"}</small>}</>
+          : <><b>{today}</b>{!compact && <small>{rtl ? `من ${goal} نقطة` : `of ${goal} pts`}</small>}</>}
+      </span>
     </div>
   );
 }
