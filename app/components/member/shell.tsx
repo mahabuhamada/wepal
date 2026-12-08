@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeft, ArrowRight, Bell, BookOpen, Compass, FolderKanban, Globe2, Languages, LayoutDashboard, LayoutGrid, LogOut, MessageCircle,
+  ArrowLeft, ArrowRight, Award, Bell, BookOpen, Compass, FolderKanban, Globe2, Languages, LayoutDashboard, LayoutGrid, LogOut, MessageCircle,
   MessageCircleQuestion, MessagesSquare, Search, Settings, UserRound, Users, Vote, X, type LucideIcon,
 } from "lucide-react";
 import { Logo } from "../identity";
@@ -25,7 +25,7 @@ export function MemberLangProvider({ lang, children }: { lang: Lang; children: R
 
 export type MemberRoute =
   | "dashboard" | "profile" | "messages" | "notifications" | "projects" | "community"
-  | "surveys" | "consultations" | "assistant" | "members" | "settings";
+  | "surveys" | "consultations" | "assistant" | "members" | "settings" | "badges";
 
 type NavItem = { key: MemberRoute | "library"; href: string; icon: LucideIcon; label: T; count?: number };
 
@@ -39,6 +39,7 @@ const NAV_MAIN: NavItem[] = [
 ];
 const NAV_MORE: NavItem[] = [
   { key: "members", href: "/members", icon: UserRound, label: { ar: "الأعضاء", en: "Members" } },
+  { key: "badges", href: "/badges", icon: Award, label: { ar: "الشارات", en: "Badges" } },
   { key: "assistant", href: "/assistant", icon: MessageCircleQuestion, label: { ar: "اسأل", en: "Ask" } },
   { key: "library", href: "/library", icon: BookOpen, label: { ar: "المكتبة", en: "Library" } },
 ];
