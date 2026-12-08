@@ -7,6 +7,7 @@ import { ReactionIcon, REACTION_SET } from "./reactions";
 import { Avatar, memberOrMe, useMember } from "./shell";
 import { GROUPS, GROUP_META, ME, PUBLIC_GROUP, type Post, type Group } from "./data";
 import { ago, now, readFiles, toast, uid, update, useStore, type Att, type Comment, type PostExtra, type Reaction } from "./store";
+import { ThanksButton } from "./motivation";
 
 const REACTIONS = REACTION_SET;
 
@@ -225,7 +226,10 @@ export function PostCard({ post, showGroup = true }: { post: FeedPost; showGroup
 
       <div className="s-counts">
         {reacts > 0 && <span className="s-rsum">{(mine ? [mine, ...(["like", "love", "idea"] as const).filter((k) => k !== mine)] : (["like", "love", "idea"] as const)).slice(0, Math.min(3, Math.max(1, Math.ceil(reacts / 6)))).map((k) => <ReactionIcon key={k} k={k} size={22} />)}<b>{reacts}</b></span>}
-        {count > 0 && <button onClick={() => setOpen(true)}>{count} {rtl ? "تعليقات" : "comments"}</button>}
+        <span className="s-counts-end">
+          {count > 0 && <button onClick={() => setOpen(true)}>{count} {rtl ? "تعليقات" : "comments"}</button>}
+          {post.author !== "me" && <ThanksButton postId={post.id} author={author.name} />}
+        </span>
       </div>
 
       <div className="s-actions">

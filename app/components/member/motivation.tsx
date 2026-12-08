@@ -1,0 +1,245 @@
+"use client";
+
+// Motivation layer for members: daily goal, weekly challenge, "almost there", streak protection,
+// group goals, monthly recap, encouragement lines and the badge-unlocked celebration.
+import { useEffect, useState } from "react";
+import { BellRing, Check, HandHeart, Share2, Shield, Sparkles, Target, Users, X, Zap } from "lucide-react";
+import { L, type T } from "../content";
+import { useMember } from "./shell";
+import { GROUPS, ME } from "./data";
+import { now, toast, uid, update, useStore } from "./store";
+import { BADGE_DEFS, badgeArt, type BadgeDef } from "./badges";
+
+export const GOALS: { v: number; name: T }[] = [
+  { v: 10, name: L("خفيف", "Light") },
+  { v: 20, name: L("متوسط", "Steady") },
+  { v: 40, name: L("نشيط", "Intense") },
+];
+
+const ENCOURAGE: T[] = [
+  L("كل مساهمة صغيرة تصنع فرقًا كبيرًا. استمر!", "Every small contribution makes a big difference. Keep going!"),
+  L("صوتك مهمّ هنا، والمجتمع يسمعك.", "Your voice matters here, and the community hears you."),
+  L("الأثر الحقيقي يُبنى خطوة بخطوة، وأنت على الطريق.", "Real impact is built step by step, and you're on your way."),
+  L("ما تكتبه اليوم قد يلهم أحدًا غدًا.", "What you write today may inspire someone tomorrow."),
+  L("أنت جزء من شيء أكبر. شكرًا لحضورك.", "You're part of something bigger. Thanks for showing up."),
+  L("الاستمرار أهم من السرعة. خطوة اليوم تكفي.", "Consistency beats speed. Today's step is enough."),
+  L("حوار واحد صادق قد يبني جسرًا جديدًا.", "One honest conversation can build a new bridge."),
+];
+
+/** Shared numbers for the motivation widgets, derived from the demo store. */
+export function useMotiv() {
+  const s = useStore();
+  const myComments = Object.values(s.comments).flat().filter((c) => c.author === "me").length;
+  const thanks = Object.values(s.thanks ?? {}).filter(Boolean).length;
+  const voted = Object.keys(s.pollVotes ?? {}).length + Object.keys(s.answered).length;
+  const goal = s.dailyGoal ?? 20;
+  const today = Math.min(120, 15 + s.posts.length * 10 + myComments * 5 + thanks * 2 + (voted ? 15 : 0));
+  const progress = (b: BadgeDef) => (b.key === "grateful" ? b.progress + thanks : b.key === "challenge" && challengeDone(myComments, voted, thanks) ? b.progress + 1 : b.progress);
+  return { s, goal, today, done: today >= goal, myComments, thanks, voted, progress, rest: s.restDays ?? 1, reminder: s.streakReminder ?? true };
+}
+
+const challengeSteps = (myComments: number, voted: number, thanks: number) => [
+  { label: L("علّق على 3 نقاشات", "Comment on 3 discussions"), n: Math.min(3, 1 + myComments), of: 3 },
+  { label: L("شارك برأيك في استطلاع", "Vote in a poll"), n: voted ? 1 : 0, of: 1 },
+  { label: L("اشكر عضوًا على مساهمة مفيدة", "Thank a member for a useful post"), n: thanks ? 1 : 0, of: 1 },
+];
+const challengeDone = (c: number, v: number, t: number) => challengeSteps(c, v, t).every((x) => x.n >= x.of);
+
+/** The badge closest to its next tier, for the "almost there" nudge. */
+export function useNearest() {
+  const m = useMotiv();
+  let best: { b: BadgeDef; goal: number; tier: number; left: number; ratio: number } | null = null;
+  for (const b of BADGE_DEFS) {
+    if (b.manual || !b.tiers) continue;
+    const p = m.progress(b), i = b.tiers.findIndex((t) => p < t);
+    if (i < 0) continue;
+    const ratio = p / b.tiers[i];
+    if (!best || ratio > best.ratio) best = { b, goal: b.tiers[i], tier: i + 1, left: b.tiers[i] - p, ratio };
+  }
+  return best;
+}
+
+/** A warm line that changes daily; picked after mount so server and client agree. */
+export function useEncourage() {
+  const [i, setI] = useState(0);
+  useEffect(() => { const r = requestAnimationFrame(() => setI(new Date().getDate() % ENCOURAGE.length)); return () => cancelAnimationFrame(r); }, []);
+  return ENCOURAGE[i];
+}
+
+export function GoalRing({ size = 92 }: { size?: number }) {
+  const { rtl } = useMember();
+  const { goal, today, done } = useMotiv();
+  const pct = Math.min(100, Math.round((today / goal) * 100));
+  return (
+    <div className={`mo-ring${done ? " is-done" : ""}`} style={{ "--p": pct, width: size, height: size } as React.CSSProperties} role="img" aria-label={rtl ? `${today} من ${goal} نقطة اليوم` : `${today} of ${goal} points today`}>
+      <span>{done ? <Check aria-hidden="true" /> : <><b>{today}</b><small>/{goal}</small></>}</span>
+      {done && <i className="mo-burst" aria-hidden="true">{Array.from({ length: 8 }, (_, k) => <i key={k} style={{ "--k": k } as React.CSSProperties} />)}</i>}
+    </div>
+  );
+}
+
+/** Compact strip for «لوحتي»: daily goal, almost-there badge, weekly challenge. */
+export function MotivationStrip() {
+  const { rtl, tx } = useMember();
+  const m = useMotiv();
+  const near = useNearest();
+  const line = useEncourage();
+  const steps = challengeSteps(m.myComments, m.voted, m.thanks);
+  const doneSteps = steps.filter((x) => x.n >= x.of).length;
+  return (
+    <section className="mo-strip" aria-label={rtl ? "تحفيزك اليوم" : "Your motivation today"}>
+      <p className="mo-cheer"><Sparkles aria-hidden="true" />{tx(line)}</p>
+      <div className="mo-strip-row">
+        <a href="/badges#goal" className="mo-tile">
+          <GoalRing size={64} />
+          <span><small>{rtl ? "هدف اليوم" : "Daily goal"}</small><strong>{m.done ? (rtl ? "اكتمل هدفك! 🎉" : "Goal reached! 🎉") : (rtl ? `بقي ${m.goal - m.today} نقطة` : `${m.goal - m.today} points to go`)}</strong></span>
+        </a>
+        {near && (
+          <a href="/badges" className="mo-tile">
+            <img src={badgeArt(near.b.key)} alt="" width={64} height={64} className="mo-near-img" />
+            <span><small>{rtl ? "قريب جدًا!" : "Almost there!"}</small><strong>{rtl ? `بقي ${near.left} ${tx(near.b.unit!)} لتفتح «${tx(near.b.name)}»` : `${near.left} ${tx(near.b.unit!)} to unlock “${tx(near.b.name)}”`}</strong>
+              <span className="bd-bar"><i style={{ width: `${Math.round(near.ratio * 100)}%` }} /></span></span>
+          </a>
+        )}
+        <a href="/badges#challenge" className="mo-tile is-challenge">
+          <span className="mo-tile-ic"><Zap aria-hidden="true" /></span>
+          <span><small>{rtl ? "تحدّي الأسبوع · ×2 نقاط" : "Weekly challenge · 2× points"}</small><strong>{rtl ? "أسبوع الحوار" : "Dialogue week"}</strong>
+            <span className="mo-dots">{steps.map((x, i) => <i key={i} className={x.n >= x.of ? "is-on" : ""} />)}<em>{doneSteps}/{steps.length}</em></span></span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/** Full motivation section for the badges page. */
+export function MotivationHub() {
+  const { rtl, tx } = useMember();
+  const m = useMotiv();
+  const near = useNearest();
+  const steps = challengeSteps(m.myComments, m.voted, m.thanks);
+  const chDone = steps.every((x) => x.n >= x.of);
+  const myGroups = GROUPS.filter((g) => m.s.joined[g.id] ?? g.joined).slice(0, 2);
+  const groupGoals = [
+    { goal: L("20 جلسة حوار هذا الشهر", "20 dialogue sessions this month"), n: 14, of: 20 },
+    { goal: L("30 مادة محتوى هذا الشهر", "30 content pieces this month"), n: 22, of: 30 },
+  ];
+  const shareRecap = () => {
+    update((x) => ({ ...x, posts: [{ id: uid(), group: "all", text: rtl ? "ملخص شهري على ويبال ✨ جمعتُ 120 نقطة، وفتحتُ شارتين جديدتين: «إيقاع ★★» و«صدى ★★»، وسلسلة حضوري وصلت 9 أيام. شكرًا لكل من شاركني الحوار!" : "My WePal month ✨ 120 points, two new badges (Rhythm ★★, Echo ★★) and a 9-day streak. Thanks to everyone in the conversation!", time: now(), kind: "post" }, ...x.posts] }));
+    toast(rtl ? "نُشر ملخصك في المجتمع 🎉" : "Your recap was posted 🎉");
+  };
+
+  return (
+    <div className="mo-hub">
+      <section id="goal" className="mo-card mo-goal">
+        <GoalRing size={108} />
+        <div>
+          <h2><Target aria-hidden="true" />{rtl ? "هدف اليوم" : "Daily goal"}</h2>
+          <p>{m.done ? (rtl ? `أحسنت! جمعت ${m.today} نقطة اليوم وأكملت هدفك.` : `Well done! ${m.today} points today, goal complete.`) : (rtl ? `جمعت ${m.today} من ${m.goal} نقطة. نشاط صغير ويكتمل هدفك.` : `${m.today} of ${m.goal} points. One small action to go.`)}</p>
+          <div className="mo-seg" role="radiogroup" aria-label={rtl ? "اختر هدفك اليومي" : "Pick your daily goal"}>
+            {GOALS.map((g) => (
+              <button key={g.v} type="button" role="radio" aria-checked={m.goal === g.v} className={m.goal === g.v ? "is-on" : ""} onClick={() => { update((x) => ({ ...x, dailyGoal: g.v })); toast(rtl ? `هدفك اليومي: ${g.v} نقطة` : `Daily goal: ${g.v} points`); }}>
+                <strong>{tx(g.name)}</strong><small>{g.v} {rtl ? "نقطة" : "pts"}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="challenge" className={`mo-card mo-challenge${chDone ? " is-done" : ""}`}>
+        <header>
+          <span className="mo-tile-ic"><Zap aria-hidden="true" /></span>
+          <div><small>{rtl ? "تحدّي الأسبوع · ينتهي بعد 3 أيام" : "Weekly challenge · ends in 3 days"}</small><h2>{rtl ? "أسبوع الحوار" : "Dialogue week"}</h2></div>
+          <em>{rtl ? "×2 نقاط" : "2× pts"}</em>
+        </header>
+        <ul>{steps.map((x) => (
+          <li key={x.label.en} className={x.n >= x.of ? "is-on" : ""}><i>{x.n >= x.of ? <Check aria-hidden="true" /> : null}</i><span>{tx(x.label)}</span><b>{x.n}/{x.of}</b></li>
+        ))}</ul>
+        <p>{chDone ? (rtl ? "أنجزت التحدي! تضاعفت نقاط هذا الأسبوع وتقدّمت في شارة «بطل التحدي» 🏆" : "Challenge complete! This week's points are doubled 🏆") : (rtl ? "أكمل الخطوات الثلاث لتضاعف نقاط أسبوعك وتتقدّم في شارة «بطل التحدي»." : "Finish all three to double this week's points.")}</p>
+      </section>
+
+      {near && (
+        <section className="mo-card mo-near">
+          <img src={badgeArt(near.b.key)} alt="" width={84} height={84} />
+          <div>
+            <small>{rtl ? "قريب جدًا!" : "Almost there!"}</small>
+            <h2>{rtl ? `«${tx(near.b.name)}» ${"★".repeat(near.tier)}` : `“${tx(near.b.name)}” ${"★".repeat(near.tier)}`}</h2>
+            <p>{rtl ? `بقي لك ${near.left} ${tx(near.b.unit!)} فقط.` : `Just ${near.left} ${tx(near.b.unit!)} to go.`}</p>
+            <span className="bd-bar"><i style={{ width: `${Math.round(near.ratio * 100)}%` }} /></span>
+          </div>
+        </section>
+      )}
+
+      <section className="mo-card mo-shield">
+        <h2><Shield aria-hidden="true" />{rtl ? "حماية السلسلة" : "Streak protection"}</h2>
+        <div className="mo-rest">{[0, 1].map((i) => <span key={i} className={i < m.rest ? "is-on" : ""}><Shield aria-hidden="true" /></span>)}<p>{rtl ? `لديك ${m.rest === 2 ? "يوما" : m.rest === 1 ? "يوم" : "0 أيام"} استراحة${m.rest === 1 ? " واحد" : ""}. يحمي سلسلتك إن غبت يومًا.` : `${m.rest} rest day${m.rest === 1 ? "" : "s"} saved. Protects your streak if you miss a day.`}</p></div>
+        <button type="button" className="m-btn is-sm" disabled={m.rest >= 2} onClick={() => { update((x) => ({ ...x, restDays: Math.min(2, (x.restDays ?? 1) + 1) })); toast(rtl ? "حصلت على يوم استراحة 🛡️" : "Rest day added 🛡️"); }}>
+          {m.rest >= 2 ? (rtl ? "وصلت للحد الأقصى" : "Maxed out") : (rtl ? "احصل على يوم استراحة · 50 نقطة" : "Get a rest day · 50 pts")}
+        </button>
+        <label className="mo-switch">
+          <input type="checkbox" checked={m.reminder} onChange={(e) => { const v = e.target.checked; update((x) => ({ ...x, streakReminder: v })); toast(v ? (rtl ? "سنذكّرك مساءً قبل انقطاع السلسلة" : "We'll remind you in the evening") : (rtl ? "أوقفت التذكير" : "Reminder off")); }} />
+          <i aria-hidden="true" /><span><BellRing aria-hidden="true" />{rtl ? "ذكّرني الساعة 8 مساءً إن لم أنشط اليوم" : "Remind me at 8pm if I haven't been active"}</span>
+        </label>
+      </section>
+
+      <section className="mo-card mo-groups">
+        <h2><Users aria-hidden="true" />{rtl ? "أهداف جماعية" : "Group goals"}</h2>
+        <p className="mo-sub">{rtl ? "يدًا بيد: عندما تحقق مجموعتك هدفها، يحصل كل أعضائها على 50 نقطة وتقدّم في شارة «روح الفريق»." : "When your group reaches its goal, every member gets 50 points."}</p>
+        <ul>{myGroups.map((g, i) => { const gg = groupGoals[i % groupGoals.length]; return (
+          <li key={g.id}><a href={`/community/${g.id}`}><strong>{tx(g.name)}</strong><small>{tx(gg.goal)}</small></a><span className="bd-bar"><i style={{ width: `${(gg.n / gg.of) * 100}%` }} /></span><b>{gg.n}/{gg.of}</b></li>
+        ); })}</ul>
+      </section>
+
+      <section className="mo-card mo-recap">
+        <div className="mo-recap-art" aria-hidden="true"><img src={badgeArt("rhythm")} alt="" /><img src={badgeArt("echo")} alt="" /></div>
+        <small>{rtl ? "ملخصك الشهري · تشرين الثاني" : "Your month · November"}</small>
+        <h2>{rtl ? "شهر جميل يا " : "A great month, "}{tx(ME.name).split(" ")[0]} ✨</h2>
+        <dl>
+          <div><dt>{rtl ? "نقطة" : "points"}</dt><dd>+120</dd></div>
+          <div><dt>{rtl ? "شارات جديدة" : "new badges"}</dt><dd>2</dd></div>
+          <div><dt>{rtl ? "أطول سلسلة" : "best streak"}</dt><dd>9</dd></div>
+          <div><dt>{rtl ? "تفاعل على منشوراتك" : "reactions"}</dt><dd>38</dd></div>
+        </dl>
+        <button type="button" className="m-btn is-primary is-sm" onClick={shareRecap}><Share2 aria-hidden="true" />{rtl ? "شارك ملخصك" : "Share your recap"}</button>
+      </section>
+    </div>
+  );
+}
+
+/** Badge-unlocked celebration with confetti and a share action. */
+export function Celebrate({ badge, tier, onClose }: { badge: BadgeDef; tier: number; onClose: () => void }) {
+  const { rtl, tx } = useMember();
+  const share = () => {
+    update((x) => ({ ...x, posts: [{ id: uid(), group: "all", text: rtl ? `فتحتُ شارة «${tx(badge.name)}» ${"★".repeat(tier)} على ويبال 🎉 ${tx(badge.line)}` : `I unlocked the “${tx(badge.name)}” ${"★".repeat(tier)} badge on WePal 🎉`, time: now(), kind: "post" }, ...x.posts] }));
+    toast(rtl ? "شاركت إنجازك في المجتمع 🎉" : "Shared with the community 🎉");
+    onClose();
+  };
+  return (
+    <div className="bd-modal mo-celebrate" role="dialog" aria-modal="true" aria-label={rtl ? "شارة جديدة" : "New badge"} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="bd-sheet">
+        <i className="mo-confetti" aria-hidden="true">{Array.from({ length: 22 }, (_, k) => <i key={k} style={{ left: `${(k * 53) % 100}%`, animationDelay: `${((k * 7) % 6) * 110}ms`, animationDuration: `${2 + ((k * 3) % 5) * 0.25}s` }} />)}</i>
+        <button type="button" className="bd-x" onClick={onClose} aria-label={rtl ? "إغلاق" : "Close"}><X /></button>
+        <small className="mo-new">{rtl ? "شارة جديدة!" : "New badge!"}</small>
+        <img src={badgeArt(badge.key)} alt="" width={170} height={170} />
+        <h3>{tx(badge.name)} <span className="mo-stars">{"★".repeat(tier)}</span></h3>
+        <p className="bd-line">{tx(badge.line)}</p>
+        <p className="mo-plus">+{badge.points[tier - 1] ?? badge.points[0]} {rtl ? "نقطة" : "points"}</p>
+        <div className="mo-actions">
+          <button type="button" className="m-btn is-primary" onClick={share}><Share2 aria-hidden="true" />{rtl ? "شارك إنجازك" : "Share it"}</button>
+          <button type="button" className="m-btn" onClick={onClose}>{rtl ? "تابع" : "Continue"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** "Thank you" toggle on someone else's post. */
+export function ThanksButton({ postId, author }: { postId: string; author: T }) {
+  const { rtl, tx } = useMember();
+  const s = useStore();
+  const on = !!s.thanks?.[postId];
+  return (
+    <button type="button" className={`s-thanks${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => { update((x) => ({ ...x, thanks: { ...x.thanks, [postId]: !on } })); if (!on) toast(rtl ? `وصل شكرك إلى ${tx(author)} 💙 (+2 نقطة)` : `Thanks sent to ${tx(author)} 💙 (+2 points)`); }}>
+      <HandHeart aria-hidden="true" />{on ? (rtl ? "شكرًا ✓" : "Thanked") : (rtl ? "شكرًا" : "Thanks")}
+    </button>
+  );
+}
