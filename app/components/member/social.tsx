@@ -7,7 +7,7 @@ import { ReactionIcon, REACTION_SET } from "./reactions";
 import { Avatar, memberOrMe, useMember } from "./shell";
 import { GROUPS, GROUP_META, ME, PUBLIC_GROUP, type Post, type Group } from "./data";
 import { ago, now, readFiles, toast, uid, update, useStore, type Att, type Comment, type PostExtra, type Reaction } from "./store";
-import { ThanksButton } from "./motivation";
+import { AchievementCard, ThanksButton } from "./motivation";
 
 const REACTIONS = REACTION_SET;
 
@@ -220,6 +220,7 @@ export function PostCard({ post, showGroup = true }: { post: FeedPost; showGroup
       ) : post.extra?.card && text ? <div className={`s-card is-${post.extra.card}`}><p>{text}</p></div> : text && <p className="s-text">{text}</p>}
       {!!post.extra?.poll?.length && <PollView post={post} />}
       {post.extra?.event && <EventView post={post} />}
+      {post.extra?.achievement && <AchievementCard a={post.extra.achievement} />}
       {yt && <div className="s-video"><iframe src={`https://www.youtube-nocookie.com/embed/${yt}`} title="video" loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen /></div>}
       {post.img && <img className="s-img" src={post.img} alt="" loading="lazy" />}
       {!!post.attachments?.length && <div className="s-atts">{post.attachments.map((a, i) => <AttachmentView key={i} a={a} />)}</div>}
