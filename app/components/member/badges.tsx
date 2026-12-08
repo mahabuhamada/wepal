@@ -6,24 +6,8 @@ import { L, type T } from "../content";
 import { Card, MemberShell, PageHead, useMember } from "./shell";
 import { ME } from "./data";
 
-/* Badge art generated for WePal. Local copies live in /badges/<key>.webp once added;
-   until then the hosted originals are used. */
-const CDN = "https://d8j0ntlcm91z4.cloudfront.net/user_3Ize6sTQKORPpoRkn9exF6kXEHA/hf_20261208_";
-const ART: Record<string, string> = {
-  "first-step": "201103_1da9e6ae-a580-468f-9675-1ff6643c8fe7",
-  "break-silence": "201140_eed5466f-3feb-44fc-bfdb-212d040ffdcc",
-  rhythm: "201139_60accac7-72d5-482b-a0b8-93d593d0293d",
-  pledge: "201100_b505c177-79ac-42e6-a636-13710f9e9553",
-  echo: "201105_255018ad-9660-4553-aac4-55c7076048d5",
-  starter: "201138_4f00d5e3-b1df-458f-aba4-e9e86dd816c7",
-  opinion: "201059_2179edb6-ecdb-45b5-9bf9-560fa3543f86",
-  mark: "201141_1476c20f-deaf-4f4e-9f5e-147a699beaf3",
-  team: "201100_54efd9bb-f4cb-4671-b65a-8d61c916c0a2",
-  inspire: "201100_eaaf4b61-17f3-4f4e-9fd4-a92b801b0287",
-  bridges: "201101_9ba13d97-7862-4b0c-a9ce-b4d5e061b66e",
-  medal: "201101_8e362209-b60d-438b-9a26-72a49d3b44cc",
-};
-export const badgeArt = (key: string) => `${CDN}${ART[key]}_min.webp`;
+/* Badge art generated for WePal, served from /public/badges. */
+export const badgeArt = (key: string) => `/badges/${key}.webp`;
 
 export type BadgeGroup = "start" | "habit" | "voice" | "impact";
 export type BadgeDef = {
