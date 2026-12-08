@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Award, Bell, BellOff, CheckCheck, Download, Eye, FolderKanban, Globe2, KeyRound, ListTodo, Lock, MapPin, MessageSquare, MessagesSquare, Pencil, Search, Settings, ShieldCheck, Trash2, UserRound, Vote } from "lucide-react";
 import { Avatar, Card, Empty, MemberShell, PageHead, Tabs, memberOrMe, useMember } from "./shell";
-import { AUTO_REPLY, BADGES, GROUPS, ME, NOTICES, ONLINE, ROOM_SEED, THREADS, TRACKS, WORKSPACES } from "./data";
+import { AUTO_REPLY, GROUPS, ME, NOTICES, ONLINE, ROOM_SEED, THREADS, TRACKS, WORKSPACES } from "./data";
 import { ChatRoom } from "./chat";
 import { ago, toast, update, useStore } from "./store";
 import { PostCard, useFeed } from "./social";
+import { BADGE_DEFS, badgeArt } from "./badges";
 
 function Profile() {
   const { rtl, tx } = useMember();
@@ -30,7 +31,7 @@ function Profile() {
         <a className="m-btn" href="/settings"><Pencil />{rtl ? "تعديل" : "Edit"}</a>
       </div>
       <div className="m-stats">
-        <div className="m-stat"><Award aria-hidden="true" /><strong>{ME.points}</strong><span>{rtl ? "نقطة" : "points"}</span></div>
+        <a className="m-stat" href="/badges"><Award aria-hidden="true" /><strong>{ME.points}</strong><span>{rtl ? "نقطة" : "points"}</span></a>
         <div className="m-stat"><ListTodo aria-hidden="true" /><strong>{tasks}</strong><span>{rtl ? "مهمة منجزة" : "tasks done"}</span></div>
         <div className="m-stat"><UserRound aria-hidden="true" /><strong>{work.length}</strong><span>{rtl ? "مساحات عمل" : "workspaces"}</span></div>
         <div className="m-stat"><Vote aria-hidden="true" /><strong>3</strong><span>{rtl ? "استشارات شاركت فيها" : "consultations"}</span></div>
@@ -39,8 +40,8 @@ function Profile() {
         <Card title={rtl ? "مساحات العمل المشارك فيها" : "Workspaces I'm in"}>
           <ul className="m-list">{work.map((w) => <li key={w.id}><a href={`/projects/${w.id}`}><span><strong>{tx(w.title)}</strong><small>{tx(TRACKS[w.track])} · {w.progress}%</small></span></a></li>)}</ul>
         </Card>
-        <Card title={rtl ? "الشارات والإنجازات" : "Badges & achievements"}>
-          <ul className="m-badges">{BADGES.map((b) => <li key={b.id} className={b.earned ? "is-earned" : ""}><Award aria-hidden="true" /><span>{tx(b.title)}</span>{!b.earned && <small>{rtl ? "قريبًا" : "Locked"}</small>}</li>)}</ul>
+        <Card title={rtl ? "الشارات والإنجازات" : "Badges & achievements"} action={<a className="m-more" href="/badges">{rtl ? "كل الشارات" : "All badges"}</a>}>
+          <ul className="m-badges">{BADGE_DEFS.slice(0, 6).map((b) => { const on = !b.manual && b.progress >= (b.tiers?.[0] ?? 1); return <li key={b.key} className={on ? "is-earned" : ""}><a href="/badges"><img src={badgeArt(b.key)} alt="" loading="lazy" /><span>{tx(b.name)}</span>{!on && <small>{rtl ? "قريبًا" : "Locked"}</small>}</a></li>; })}</ul>
         </Card>
       </div>
       <Card title={rtl ? "مجموعاتي" : "My groups"}>
