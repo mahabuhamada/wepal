@@ -46,6 +46,12 @@ type State = {
   answered: Record<string, boolean>;
   votes: Record<string, string>;
   myAvatar?: number;
+  /* Motivation: daily goal, streak rest days, evening reminder, thanks sent, celebrations seen. */
+  dailyGoal?: number;
+  restDays?: number;
+  streakReminder?: boolean;
+  thanks?: Record<string, boolean>;
+  celebrated?: Record<string, boolean>;
 };
 
 const KEY = "wepal-demo-v1";

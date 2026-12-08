@@ -11,6 +11,8 @@ import { CONSULTATIONS, GROUPS, ME, NOTICES, ONLINE, PLATFORM_NEWS, ROOM_SEED, S
 import { WorkspaceCard } from "./work";
 import { useFeed } from "./social";
 import { ago, update, useStore } from "./store";
+import { MotivationStrip } from "./motivation";
+import { BADGE_DEFS } from "./badges";
 
 type Todo = { id: string; title: string; meta: string; href: string; cta: string; kind: "task" | "reply" | "decision" | "survey"; done?: () => void };
 
@@ -79,6 +81,7 @@ function Dashboard() {
     { icon: FolderKanban, value: myWork.length, label: rtl ? "مساحات نشطة" : "Active workspaces", href: "/projects" },
     { icon: Award, value: ME.points, label: rtl ? "نقطة" : "Points", href: "/badges" },
   ];
+  const earnedBadges = BADGE_DEFS.filter((b) => !b.manual && b.progress >= (b.tiers?.[0] ?? 1)).length;
   const quick = [
     { icon: PenLine, label: rtl ? "منشور جديد" : "New post", href: "/community", tone: "is-blue" },
     { icon: MessagesSquare, label: rtl ? "رسالة جديدة" : "New message", href: "/members", tone: "is-teal" },
@@ -104,7 +107,7 @@ function Dashboard() {
           <a className="dh-me" href="/profile" aria-label={rtl ? "ملفي" : "My profile"}>
             <span className="dh-ring"><Avatar who={{ ...ME, tone: 0 }} size={84} /></span>
             <strong>{tx(ME.name)}</strong>
-            <small>{tx(ME.city)} · {rtl ? "3 شارات" : "3 badges"}</small>
+            <small>{tx(ME.city)} · {rtl ? `${earnedBadges} شارات` : `${earnedBadges} badges`}</small>
             <span className="dh-dots" aria-hidden="true"><i /><i /><i /></span>
           </a>
         </div>
@@ -118,6 +121,8 @@ function Dashboard() {
       {!s.onboarded && (
         <a className="d2-setup" href="/welcome"><Sparkles aria-hidden="true" /><span><strong>{rtl ? "أكمل إعداد حسابك" : "Finish setting up your account"}</strong><small>{rtl ? "اختر اهتماماتك ومجموعاتك وصورتك في دقيقة." : "Pick your interests, groups and picture in a minute."}</small></span><Arrow aria-hidden="true" /></a>
       )}
+
+      <MotivationStrip />
 
       {/* ── My places ── */}
       <section className="dh-places" aria-label={rtl ? "أماكني" : "My places"}>

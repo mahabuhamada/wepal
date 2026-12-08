@@ -5,11 +5,13 @@ import { Award, Flame, Lock, ShieldCheck, Sparkles, Star, Trophy, X } from "luci
 import { L, type T } from "../content";
 import { Card, MemberShell, PageHead, useMember } from "./shell";
 import { ME } from "./data";
+import { update } from "./store";
+import { Celebrate, MotivationHub, useEncourage, useMotiv } from "./motivation";
 
 /* Badge art generated for WePal, served from /public/badges. */
 export const badgeArt = (key: string) => `/badges/${key}.webp`;
 
-export type BadgeGroup = "start" | "habit" | "voice" | "impact";
+export type BadgeGroup = "start" | "habit" | "spark" | "voice" | "impact";
 export type BadgeDef = {
   key: string; group: BadgeGroup; name: T; line: T; how: T;
   tiers?: number[]; unit?: T; progress: number; manual?: boolean; points: number[];
@@ -18,6 +20,7 @@ export type BadgeDef = {
 const GROUPS: { key: BadgeGroup; title: T; lead: T }[] = [
   { key: "start", title: L("البداية", "Getting started"), lead: L("شارتان تُمنحان مرة واحدة، لتبدأ بخطوة واثقة.", "Two one-time badges for a confident start.") },
   { key: "habit", title: L("الاستمرار", "Showing up"), lead: L("تكافئ الحضور المنتظم، يوميًا وأسبوعيًا.", "Reward regular presence, daily and weekly.") },
+  { key: "spark", title: L("الحماس", "Momentum"), lead: L("شارات مرحة تحتفي بالعودة والامتنان والأهداف والتحديات.", "Playful badges for coming back, gratitude, goals and challenges.") },
   { key: "voice", title: L("المشاركة", "Taking part"), lead: L("تكافئ الحوار وإبداء الرأي وبدء النقاشات.", "Reward dialogue, opinions and starting conversations.") },
   { key: "impact", title: L("الأثر", "Impact"), lead: L("تكافئ ما يبقى: عمل مشترك، ومخرجات، وإلهام للآخرين.", "Reward what lasts: teamwork, outputs and inspiring others.") },
 ];
@@ -27,10 +30,15 @@ export const BADGE_DEFS: BadgeDef[] = [
   { key: "break-silence", group: "start", name: L("كسر الصمت", "Ice breaker"), line: L("قلتَ كلمتك الأولى في المجتمع.", "You said your first word in the community."), how: L("انشر أول منشور أو اكتب أول تعليق في المجتمع أو في إحدى المجموعات.", "Publish your first post or comment in the community or a group."), progress: 1, tiers: [1], points: [20] },
   { key: "rhythm", group: "habit", name: L("إيقاع", "Rhythm"), line: L("أيام متتالية من الحضور.", "Consecutive days of showing up."), how: L("ادخل المنصة وقم بأي نشاط بسيط (تفاعل، تعليق، قراءة مادة) أيامًا متتالية. لك «يوم استراحة» واحد كل أسبوع لا يكسر السلسلة.", "Visit and do any small action (react, comment, read) on consecutive days. One rest day a week won't break your streak."), tiers: [3, 7, 30], unit: L("يومًا", "days"), progress: 9, points: [15, 40, 150] },
   { key: "pledge", group: "habit", name: L("عهد", "Pledge"), line: L("أسابيع متتالية من المشاركة الفعلية.", "Consecutive weeks of real participation."), how: L("شارك مساهمة واحدة على الأقل كل أسبوع (منشور، أو تعليق مفيد، أو مهمة، أو رأي في استطلاع) أسابيع متتالية.", "Make at least one contribution every week (post, useful comment, task or poll vote) for consecutive weeks."), tiers: [4, 12, 52], unit: L("أسبوعًا", "weeks"), progress: 6, points: [30, 100, 400] },
+  { key: "comeback", group: "spark", name: L("عودة حميدة", "Welcome back"), line: L("غبتَ ثم عدتَ أقوى.", "You were away, and came back stronger."), how: L("عُد إلى المنصة بعد غياب 14 يومًا أو أكثر، وشارك بأي مساهمة خلال يوم عودتك. لأن العودة تستحق الاحتفال.", "Come back after 14+ days away and contribute on the day you return. Returning deserves a celebration."), progress: 0, tiers: [1], points: [30] },
+  { key: "grateful", group: "spark", name: L("ممتنّ", "Grateful"), line: L("تقول «شكرًا» لمن يستحقها.", "You say thanks to those who deserve it."), how: L("اضغط «شكرًا» على منشورات الأعضاء المفيدة. كل شكر يمنح صاحب المنشور نقطتين، ويقرّبك من هذه الشارة.", "Tap Thanks on helpful posts. Each thanks gives the author 2 points and counts towards this badge."), tiers: [10, 50, 150], unit: L("شكرًا", "thanks"), progress: 6, points: [15, 50, 150] },
+  { key: "target", group: "spark", name: L("على الهدف", "On target"), line: L("تحقق هدفك اليومي باستمرار.", "You hit your daily goal again and again."), how: L("اختر هدفك اليومي (خفيف أو متوسط أو نشيط) وأكمله. يُحتسب كل يوم تحقق فيه هدفك.", "Pick a daily goal (light, steady or intense) and reach it. Every day you hit it counts."), tiers: [7, 30, 100], unit: L("يومًا", "days"), progress: 5, points: [20, 80, 250] },
+  { key: "challenge", group: "spark", name: L("بطل التحدي", "Challenge champ"), line: L("تنجز تحديات الأسبوع.", "You complete weekly challenges."), how: L("كل أسبوع تحدٍّ جديد من ثلاث خطوات بسيطة. أنجزه قبل نهاية الأسبوع لتضاعف نقاطك وتتقدّم في الشارة.", "A new three-step challenge every week. Finish it before the week ends to double your points."), tiers: [1, 5, 20], unit: L("تحديًا", "challenges"), progress: 0, points: [25, 80, 300] },
+  { key: "spirit", group: "spark", name: L("روح الفريق", "Team spirit"), line: L("مجموعتك تصل إلى أهدافها معك.", "Your group reaches its goals with you."), how: L("شارك في الأهداف الجماعية لمجموعاتك ومساحاتك. عندما يتحقق الهدف ولك مساهمة فيه، تتقدّم في الشارة.", "Contribute to your groups' shared goals. When a goal is met with your help, you progress."), tiers: [1, 3, 10], unit: L("أهداف", "goals"), progress: 1, points: [30, 90, 300] },
   { key: "echo", group: "voice", name: L("صدى", "Echo"), line: L("مساهماتك تلقى تفاعلًا من الآخرين.", "Your contributions get reactions."), how: L("تُحتسب التفاعلات التي يتركها أعضاء آخرون على منشوراتك وتعليقاتك (لا تُحتسب تفاعلاتك على نفسك).", "Counts reactions other members leave on your posts and comments (your own don't count)."), tiers: [5, 25, 100], unit: L("تفاعلًا", "reactions"), progress: 38, points: [10, 40, 120] },
   { key: "starter", group: "voice", name: L("فاتح حوار", "Conversation starter"), line: L("منشورات فتحت نقاشًا حقيقيًا.", "Posts that sparked real discussion."), how: L("يُحتسب المنشور الذي يحصل على 3 ردود أو أكثر من أعضاء مختلفين.", "A post counts when it gets 3+ replies from different members."), tiers: [3, 10, 30], unit: L("نقاشًا", "discussions"), progress: 4, points: [20, 60, 200] },
   { key: "opinion", group: "voice", name: L("صاحب رأي", "Voice of opinion"), line: L("رأيك حاضر في القرارات.", "Your opinion counts in decisions."), how: L("شارك في الاستطلاعات والاستشارات المفتوحة على المنصة، وأجب عن أسئلتها كاملة.", "Take part in open surveys and consultations and complete them."), tiers: [3, 15, 40], unit: L("مشاركة", "responses"), progress: 3, points: [20, 60, 180] },
-  { key: "team", group: "impact", name: L("كتفًا بكتف", "Shoulder to shoulder"), line: L("تنجز مع فريقك في مساحات العمل.", "You get things done with your team."), how: L("أنجز مهامًا مسندة إليك في مساحات العمل، ويؤكّد منسّق المساحة إنجازها.", "Complete tasks assigned to you in workspaces, confirmed by the workspace lead."), tiers: [5, 25, 75], unit: L("مهمة", "tasks"), progress: 7, points: [30, 100, 300] },
+  { key: "team", group: "impact", name: L("يدًا بيد", "Hand in hand"), line: L("تنجز مع فريقك في مساحات العمل.", "You get things done with your team."), how: L("أنجز مهامًا مسندة إليك في مساحات العمل، ويؤكّد منسّق المساحة إنجازها.", "Complete tasks assigned to you in workspaces, confirmed by the workspace lead."), tiers: [5, 25, 75], unit: L("مهمة", "tasks"), progress: 7, points: [30, 100, 300] },
   { key: "mark", group: "impact", name: L("بصمة", "Mark"), line: L("مخرجات تحمل اسمك.", "Outputs that carry your name."), how: L("ساهم في مخرج يُنشر على المنصة (ورقة، تقرير، مادة مرئية، قصة) ويُذكر اسمك ضمن فريقه.", "Contribute to a published output (paper, report, media, story) that credits you."), tiers: [1, 3, 8], unit: L("مخرج", "outputs"), progress: 0, points: [100, 250, 600] },
   { key: "bridges", group: "impact", name: L("صانع جسور", "Bridge builder"), line: L("تحاور أعضاء من خلفيات وأماكن مختلفة.", "You connect with people from different places."), how: L("تفاعل بحوار حقيقي (ردود متبادلة) مع أعضاء من مدن أو مجموعات مختلفة عن مدينتك ومجموعتك.", "Have real back-and-forth with members from cities or groups other than yours."), tiers: [3, 6, 10], unit: L("مدن ومجموعات", "cities & groups"), progress: 4, points: [20, 60, 150] },
   { key: "inspire", group: "impact", name: L("مُلهِم", "Inspirer"), line: L("الآخرون يحفظون ما تكتبه ويشاركونه.", "Others save and share your work."), how: L("يُحتسب كل حفظ أو مشاركة لمساهماتك من أعضاء آخرين.", "Counts every save or share of your contributions by other members."), tiers: [50, 250, 1000], unit: L("حفظًا ومشاركة", "saves & shares"), progress: 12, points: [50, 150, 500] },
@@ -56,6 +64,9 @@ const POINTS: { label: T; pts: string; note?: T }[] = [
   { label: L("مهمة منجزة في مساحة عمل", "Task completed in a workspace"), pts: "+20" },
   { label: L("حضور فعالية", "Attending an event"), pts: "+30" },
   { label: L("مخرج منشور باسمك", "Published output credits you"), pts: "+100" },
+  { label: L("«شكرًا» تصلك من عضو آخر", "A thank-you from another member"), pts: "+2" },
+  { label: L("إنجاز تحدّي الأسبوع", "Completing the weekly challenge"), pts: "×2", note: L("تتضاعف نقاط ذلك الأسبوع", "that week's points double") },
+  { label: L("تحقيق هدف جماعي لمجموعتك", "Your group reaching its goal"), pts: "+50" },
   { label: L("الحصول على شارة أو مستوى منها", "Earning a badge or a tier"), pts: "" },
 ];
 
@@ -66,7 +77,7 @@ const RULES: { title: T; text: T }[] = [
   { title: L("لا منافسة جارحة", "No harmful rivalry"), text: L("لا لوحة ترتيب عامة؛ تقدّمك تراه أنت ومن تختار.", "No public leaderboard; your progress is yours to share.") },
 ];
 
-const tierOf = (b: BadgeDef) => (b.manual ? 0 : (b.tiers ?? [1]).filter((t) => b.progress >= t).length);
+const tierAt = (b: BadgeDef, p: number) => (b.manual ? 0 : (b.tiers ?? [1]).filter((t) => p >= t).length);
 const STREAK = 9;
 
 export function BadgesPage() { return <MemberShell active="profile"><Badges /></MemberShell>; }
@@ -74,6 +85,12 @@ export function BadgesPage() { return <MemberShell active="profile"><Badges /></
 function Badges() {
   const { rtl, tx } = useMember();
   const [open, setOpen] = useState<BadgeDef | null>(null);
+  const [cele, setCele] = useState<{ b: BadgeDef; t: number } | null>(null);
+  const m = useMotiv();
+  const cheer = useEncourage();
+  const P = (b: BadgeDef) => m.progress(b);
+  const tierOf = (b: BadgeDef) => tierAt(b, P(b));
+  const closeCele = () => { if (cele) update((x) => ({ ...x, celebrated: { ...x.celebrated, [`${cele.b.key}-${cele.t}`]: true } })); setCele(null); };
   const pts = ME.points;
   const li = LEVELS.findLastIndex((l) => pts >= l.min);
   const lvl = LEVELS[li], next = LEVELS[li + 1];
@@ -83,11 +100,21 @@ function Badges() {
   const week = rtl ? ["س", "ح", "ن", "ث", "ر", "خ", "ج"] : ["S", "S", "M", "T", "W", "T", "F"];
 
   useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    if (!open && !cele) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(null); closeCele(); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [open]);
+  });
+
+  /* Celebrate the newest badge tier once, on the first visit after it was earned. */
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      let seen = false;
+      try { seen = !!JSON.parse(window.localStorage.getItem("wepal-demo-v1") ?? "{}").celebrated?.["echo-2"]; } catch { /* storage blocked */ }
+      if (!seen) setCele({ b: BADGE_DEFS.find((b) => b.key === "echo")!, t: 2 });
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, []);
 
   return (
     <>
@@ -117,13 +144,16 @@ function Badges() {
           <small>{rtl ? "شارة مفتوحة" : "badges unlocked"}</small>
         </div>
       </div>
+      <p className="mo-cheer is-page"><Sparkles aria-hidden="true" />{tx(cheer)}</p>
+
+      <MotivationHub />
 
       {GROUPS.map((g) => (
         <section key={g.key} className="bd-group">
           <header><h2>{tx(g.title)}</h2><p>{tx(g.lead)}</p></header>
           <ul className="bd-grid">
             {BADGE_DEFS.filter((b) => b.group === g.key).map((b) => {
-              const t = tierOf(b), tiers = b.tiers ?? [], goal = tiers.find((x) => b.progress < x);
+              const t = tierOf(b), tiers = b.tiers ?? [], goal = tiers.find((x) => P(b) < x);
               return (
                 <li key={b.key}>
                   <button type="button" className={`bd-card${t ? " is-earned" : ""}${b.manual ? " is-medal" : ""}`} onClick={() => setOpen(b)}>
@@ -135,7 +165,7 @@ function Badges() {
                     {tiers.length > 1 && <span className="bd-pips" aria-label={rtl ? `المستوى ${t} من ${tiers.length}` : `Tier ${t} of ${tiers.length}`}>{tiers.map((_, i) => <Star key={i} className={i < t ? "is-on" : ""} aria-hidden="true" />)}</span>}
                     <small>{tx(b.line)}</small>
                     {b.manual ? <em className="bd-tag">{rtl ? "يُمنح تقديرًا" : "Awarded"}</em>
-                      : goal ? <span className="bd-prog"><span className="bd-bar"><i style={{ width: `${Math.min(100, (b.progress / goal) * 100)}%` }} /></span><span>{num(b.progress)}/{num(goal)}</span></span>
+                      : goal ? <span className="bd-prog"><span className="bd-bar"><i style={{ width: `${Math.min(100, (P(b) / goal) * 100)}%` }} /></span><span>{num(P(b))}/{num(goal)}</span></span>
                       : <em className="bd-tag is-done">{rtl ? "مكتملة" : "Complete"}</em>}
                   </button>
                 </li>
@@ -168,16 +198,18 @@ function Badges() {
             <div className="bd-how"><small>{rtl ? "كيف تحصل عليها" : "How to earn it"}</small><p>{tx(open.how)}</p></div>
             {open.manual ? <p className="bd-tag">+{num(open.points[0])} {rtl ? "نقطة عند المنح" : "points when awarded"}</p> : (
               <ol className="bd-tiers">{(open.tiers ?? [1]).map((t, i) => (
-                <li key={t} className={open.progress >= t ? "is-on" : ""}>
+                <li key={t} className={P(open) >= t ? "is-on" : ""}>
                   <span>{(open.tiers ?? []).length > 1 ? (rtl ? `المستوى ${num(i + 1)}` : `Tier ${i + 1}`) : (rtl ? "مرة واحدة" : "One time")}</span>
                   <strong>{(open.tiers ?? []).length > 1 ? `${num(t)} ${tx(open.unit!)}` : "✓"}</strong>
                   <em>+{num(open.points[i])}</em>
                 </li>
               ))}</ol>
             )}
+            {tierOf(open) > 0 && <button type="button" className="m-btn is-primary bd-share" onClick={() => { setCele({ b: open, t: tierOf(open) }); setOpen(null); }}><Sparkles aria-hidden="true" />{rtl ? "احتفل وشارك إنجازك" : "Celebrate & share"}</button>}
           </div>
         </div>
       )}
+      {cele && <Celebrate badge={cele.b} tier={cele.t} onClose={closeCele} />}
     </>
   );
 }
