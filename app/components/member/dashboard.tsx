@@ -77,7 +77,7 @@ function Dashboard() {
     { icon: ListTodo, value: n, label: rtl ? "مطلوب منك" : "Asked of you", href: "#focus" },
     { icon: MessagesSquare, value: counts.messages, label: rtl ? "رسائل جديدة" : "New messages", href: "/messages" },
     { icon: FolderKanban, value: myWork.length, label: rtl ? "مساحات نشطة" : "Active workspaces", href: "/projects" },
-    { icon: Award, value: ME.points, label: rtl ? "نقطة" : "Points", href: "/profile" },
+    { icon: Award, value: ME.points, label: rtl ? "نقطة" : "Points", href: "/badges" },
   ];
   const quick = [
     { icon: PenLine, label: rtl ? "منشور جديد" : "New post", href: "/community", tone: "is-blue" },
