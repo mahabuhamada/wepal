@@ -79,7 +79,7 @@ export function GoalRing({ size = 92 }: { size?: number }) {
         <circle cx="50" cy="50" r="42" className="mo-ring-track" />
         <circle cx="50" cy="50" r="42" className="mo-ring-arc" transform="rotate(-90 50 50)" strokeDasharray={`${(pct / 100) * C} ${C}`} />
       </svg>
-      <img src={`/badges/chest-${done ? "open" : "closed"}.webp`} alt="" />
+      <img src={`/badges/goal-${done ? "done" : "waiting"}.webp`} alt="" />
       <span className="mo-ring-chip">{done ? <>✓ {rtl ? "اكتمل" : "Done"}</> : <>{today}<small>/{goal}</small></>}</span>
       {done && <i className="mo-burst" aria-hidden="true">{Array.from({ length: 8 }, (_, k) => <i key={k} style={{ "--k": k } as React.CSSProperties} />)}</i>}
     </div>
@@ -142,7 +142,7 @@ export function MotivationHub() {
         <GoalRing size={128} />
         <div>
           <h2><Target aria-hidden="true" />{rtl ? "هدف اليوم" : "Daily goal"}</h2>
-          <p>{m.done ? (rtl ? `أحسنت! جمعت ${m.today} نقطة وفتحت صندوق اليوم 🎉` : `Well done! ${m.today} points, today's chest is open 🎉`) : (rtl ? `اجمع ${m.goal - m.today} نقطة أخرى لتفتح صندوق اليوم.` : `${m.goal - m.today} more points to open today's chest.`)}</p>
+          <p>{m.done ? (rtl ? `أحسنت! جمعت ${m.today} نقطة اليوم، ومشاركتك صنعت فرقًا 🎉` : `Well done! ${m.today} points today, your voice made a difference 🎉`) : (rtl ? `بقي ${m.goal - m.today} نقاط ليكتمل هدفك. تعليق أو تفاعل واحد يكفي!` : `${m.goal - m.today} points to go. One comment or reaction will do!`)}</p>
           <div className="mo-seg" role="radiogroup" aria-label={rtl ? "اختر هدفك اليومي" : "Pick your daily goal"}>
             {GOALS.map((g) => (
               <button key={g.v} type="button" role="radio" aria-checked={m.goal === g.v} className={`${g.tone}${m.goal === g.v ? " is-on" : ""}`} onClick={() => { update((x) => ({ ...x, dailyGoal: g.v })); toast(rtl ? `هدفك اليومي: ${g.v} نقطة` : `Daily goal: ${g.v} points`); }}>
