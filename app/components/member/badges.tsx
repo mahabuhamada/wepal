@@ -80,7 +80,7 @@ const RULES: { title: T; text: T }[] = [
 const tierAt = (b: BadgeDef, p: number) => (b.manual ? 0 : (b.tiers ?? [1]).filter((t) => p >= t).length);
 const STREAK = 9;
 
-export function BadgesPage() { return <MemberShell active="profile"><Badges /></MemberShell>; }
+export function BadgesPage() { return <MemberShell active="badges"><Badges /></MemberShell>; }
 
 function Badges() {
   const { rtl, tx } = useMember();
